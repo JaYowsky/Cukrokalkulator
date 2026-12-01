@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#174d3d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="CukroKalkulator">
+<link rel="manifest" href="manifest.json">
+<title>CukroKalkulator</title>
+<style>
+:root{--green:#174d3d;--mint:#e8f4ee;--bg:#f4f6f5;--ink:#17231e;--muted:#66736c;--line:#e1e8e3;--white:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{background:var(--green);color:white;padding:calc(env(safe-area-inset-top) + 18px) 20px 22px;border-radius:0 0 24px 24px}
+header h1{font-size:27px;margin:0 0 5px}header p{margin:0;color:#d4e5dc;font-size:14px}
+main{max-width:680px;margin:auto;padding:16px 15px 40px}
+.card{background:white;border:1px solid var(--line);border-radius:18px;padding:17px;margin:0 0 14px;box-shadow:0 2px 9px #163c2810}
+h2{font-size:18px;margin:0 0 13px}.sub{color:var(--muted);font-size:13px;line-height:1.45}
+button{border:0;border-radius:13px;padding:14px 16px;font-weight:650;font-size:15px;cursor:pointer}
+.primary{background:var(--green);color:white;width:100%}.soft{background:var(--mint);color:var(--green);width:100%;margin-top:9px}
+label{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px}
+input,select{width:100%;border:1px solid #d5dfd8;border-radius:11px;padding:12px;font-size:16px;background:white;color:var(--ink)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.big{font-size:32px;font-weight:800;color:var(--green);letter-spacing:-1px}
+.result{background:var(--mint);border-radius:14px;padding:14px;margin-top:12px}
+.pill{display:inline-block;background:#eef2ef;border-radius:30px;padding:5px 9px;font-size:12px;color:#42534a}
+.item{border-top:1px solid var(--line);padding:12px 0;display:flex;justify-content:space-between;gap:12px}
+.item:first-child{border-top:0}.item button{padding:7px 10px;background:#f5e9e7;color:#9b3327;font-size:12px}
+nav{display:flex;gap:7px;margin-bottom:14px;overflow:auto}
+nav button{white-space:nowrap;background:#e8eeea;color:#42534a;padding:10px 13px}
+nav button.active{background:var(--green);color:white}
+.hidden{display:none!important}
+#reader{width:100%;overflow:hidden;border-radius:12px}
+.warning{font-size:12px;line-height:1.5;color:#79511a;background:#fff5df;padding:12px;border-radius:12px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:10px}
+</style>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+</head>
+<body>
+<header><h1>CukroKalkulator</h1><p>Proste przeliczanie wymienników WW</p></header>
+<main>
+<nav>
+<button class="active" data-tab="scan">Produkt</button>
+<button data-tab="meals">Posiłki</button>
+<button data-tab="settings">Ustawienia</button>
+</nav>
+
+<section id="scan">
+<div class="card">
+<h2>Skanuj produkt</h2>
+<p class="sub">Skieruj aparat na kod kreskowy. Produkt zostanie wyszukany w bazie Open Food Facts.</p>
+<button class="primary" id="startScan">Otwórz aparat i skanuj kod</button>
+<div id="reader" class="hidden" style="margin-top:12px"></div>
+<button class="soft hidden" id="stopScan">Zamknij skaner</button>
+<div id="scanMsg" class="sub" style="margin-top:10px"></div>
+</div>
+
+<div class="card">
+<h2>Wybierz produkt / wpisz ręcznie</h2>
+<label>Nazwa produktu</label><input id="pname" placeholder="np. Chleb pełnoziarnisty">
+<div class="row">
+<div><label>Węglowodany na 100 g (g)</label><input id="carbs100" type="number" min="0" step="0.1" inputmode="decimal" placeholder="np. 45"></div>
+<div><label>Ilość produktu (g)</label><input id="grams" type="number" min="0" step="1" inputmode="decimal" value="100"></div>
+</div>
+<label>Posiłek</label><select id="mealSelect"></select>
+<button class="primary" id="calcBtn" style="margin-top:14px">Oblicz i dodaj do posiłku</button>
+<div id="calcResult" class="result hidden"></div>
+<p class="sub" style="margin-bottom:0">W bazie mogą występować braki lub błędy. Porównaj dane z etykietą opakowania.</p>
+</div>
+</section>
+
+<section id="meals" class="hidden">
+<div class="card"><h2>Dzisiejsze posiłki</h2><p class="sub">Produkty dodane do posiłków i suma wymienników WW.</p><div id="mealList"></div></div>
+<div class="card"><button class="soft" id="clearDay">Wyczyść dzisiejszy dziennik</button></div>
+</section>
+
+<section id="settings" class="hidden">
+<div class="card">
+<h2>Indywidualne przeliczniki</h2>
+<p class="sub">Wpisz zaleconą przez zespół diabetologiczny liczbę jednostek na 1 WW. Pozostaw puste, jeśli nie chcesz wyświetlać obliczenia.</p>
+<div id="ratioFields"></div>
+<button class="primary" id="saveSettings" style="margin-top:15px">Zapisz ustawienia</button>
+</div>
+<div class="card">
+<h2>O aplikacji</h2>
+<p class="sub">Przyjęto 1 WW = 10 g węglowodanów. Dane i ustawienia są przechowywane lokalnie w tej przeglądarce.</p>
+</div>
+</section>
+
+<div class="card warning">
+<strong>Ważne — bezpieczeństwo:</strong> wyświetlana liczba insuliny, jeśli ustawiono przelicznik, jest wyłącznie wynikiem mnożenia WW przez wpisaną wartość. Nie jest zaleceniem dawki. Aplikacja nie uwzględnia glikemii, insuliny aktywnej, korekt ani indywidualnych czynników. Nie podejmuj decyzji o dawkowaniu na podstawie samej aplikacji; stosuj swój plan leczenia i potwierdzaj przeliczniki z diabetologiem.
+</div>
+<footer>CukroKalkulator · 1 WW = 10 g</footer>
+</main>
+<script>
+const meals=["Śniadanie","Drugie śniadanie","Obiad","Podwieczorek","Kolacja"];
+const $=id=>document.getElementById(id);
+const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+let ratios=read("ck_ratios",{}), entries=read("ck_entries",[]);
+let scanner=null, lastScan="";
+$("mealSelect").innerHTML=meals.map(m=>`<option>${m}</option>`).join("");
+$("ratioFields").innerHTML=meals.map((m,i)=>`<label>${m} — jednostki na 1 WW</label><input class="ratio" data-meal="${m}" type="number" min="0" step="0.1" inputmode="decimal" placeholder="np. 1,0" value="${ratios[m]??""}">`).join("");
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("active",x===b));["scan","meals","settings"].forEach(t=>$(t).classList.toggle("hidden",t!==b.dataset.tab));if(b.dataset.tab==="meals")renderMeals()});
+$("saveSettings").onclick=()=>{ratios={};document.querySelectorAll(".ratio").forEach(i=>{if(i.value.trim()!=="")ratios[i.dataset.meal]=Number(i.value)});localStorage.setItem("ck_ratios",JSON.stringify(ratios));alert("Zapisano ustawienia.")};
+function today(){return new Date().toLocaleDateString("sv-SE")}
+function renderMeals(){
+ const day=entries.filter(e=>e.day===today());
+ $("mealList").innerHTML=meals.map(m=>{
+  const list=day.filter(e=>e.meal===m), total=list.reduce((s,e)=>s+e.ww,0);
+  const ratio=Number(ratios[m]); const dose=ratios[m]!==undefined&&ratio>0?`<div class="sub">Wynik matematyczny wg ustawienia: ${(total*ratio).toFixed(2)} j. — nie jest zaleceniem dawkowania</div>`:"";
+  return `<div style="padding:10px 0;border-top:1px solid var(--line)"><strong>${m}</strong><div class="big">${total.toFixed(2)} WW</div>${dose}${list.length?list.map(e=>`<div class="item"><span>${escapeHtml(e.name)}<br><small class="sub">${e.grams} g · ${e.carbs.toFixed(1)} g węglowodanów</small></span><span>${e.ww.toFixed(2)} WW <button onclick="removeEntry('${e.id}')">Usuń</button></span></div>`).join(""):'<p class="sub">Brak dodanych produktów.</p>'}</div>`;
+ }).join("");
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+window.removeEntry=id=>{entries=entries.filter(e=>e.id!==id);saveEntries();renderMeals()};
+function saveEntries(){localStorage.setItem("ck_entries",JSON.stringify(entries))}
+$("calcBtn").onclick=()=>{
+ const name=$("pname").value.trim(), c=Number($("carbs100").value), g=Number($("grams").value);
+ if(!name||!Number.isFinite(c)||c<0||!Number.isFinite(g)||g<=0){alert("Uzupełnij nazwę, węglowodany na 100 g i ilość produktu.");return}
+ const carbs=c*g/100, ww=carbs/10, meal=$("mealSelect").value;
+ const ratio=ratios[meal]===undefined?null:Number(ratios[meal]);
+ const dose=ratio!==null&&ratio>0?`<br>Wynik matematyczny wg ustawienia: <strong>${(ww*ratio).toFixed(2)} j.</strong> (nie jest zaleceniem dawkowania)`:"";
+ $("calcResult").classList.remove("hidden");
+ $("calcResult").innerHTML=`<div class="sub">${escapeHtml(name)} · ${g} g</div><div class="big">${ww.toFixed(2)} WW</div><div>${carbs.toFixed(1)} g węglowodanów${dose}</div>`;
+ entries.push({id:crypto.randomUUID(),day:today(),name,carbs,grams:g,ww,meal});saveEntries();
+};
+async function lookupBarcode(code){
+ $("scanMsg").textContent="Szukam produktu…";
+ try{
+  const r=await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json`);
+  const data=await r.json();
+  const p=data.product, c=p?.nutriments?.carbohydrates_100g;
+  if(data.status!==1||!p||c===undefined){$("scanMsg").textContent="Nie znaleziono produktu lub brak danych o węglowodanach. Wpisz dane ręcznie.";return}
+  $("pname").value=p.product_name||`Produkt ${code}`;$("carbs100").value=c;$("grams").value=100;
+  $("scanMsg").textContent=`Odczytano: ${$("pname").value}. Sprawdź wartości z etykietą.`;
+ }catch{$("scanMsg").textContent="Błąd połączenia. Wpisz dane z etykiety ręcznie."}
+}
+$("startScan").onclick=async()=>{
+ if(!window.Html5Qrcode){$("scanMsg").textContent="Nie udało się załadować skanera. Sprawdź połączenie z internetem.";return}
+ $("reader").classList.remove("hidden");$("stopScan").classList.remove("hidden");$("startScan").disabled=true;
+ scanner=new Html5Qrcode("reader");
+ try{await scanner.start({facingMode:"environment"},{fps:10,qrbox:{width:260,height:130},formatsToSupport:[Html5QrcodeSupportedFormats.EAN_13,Html5QrcodeSupportedFormats.EAN_8,Html5QrcodeSupportedFormats.UPC_A,Html5QrcodeSupportedFormats.UPC_E]},async text=>{if(text===lastScan)return;lastScan=text;await stopScanner();await lookupBarcode(text)})}
+ catch(e){$("scanMsg").textContent="Nie można uruchomić aparatu. Zezwól Safari na dostęp do aparatu i upewnij się, że strona działa przez HTTPS.";await stopScanner()}
+};
+async function stopScanner(){if(scanner){try{if(scanner.isScanning)await scanner.stop();scanner.clear()}catch{}scanner=null}$("reader").classList.add("hidden");$("stopScan").classList.add("hidden");$("startScan").disabled=false}
+$("stopScan").onclick=stopScanner;
+$("clearDay").onclick=()=>{if(confirm("Usunąć wszystkie wpisy z dzisiejszego dziennika?")){entries=entries.filter(e=>e.day!==today());saveEntries();renderMeals()}};
+if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("./sw.js").catch(()=>{});
+</script>
+</body></html>

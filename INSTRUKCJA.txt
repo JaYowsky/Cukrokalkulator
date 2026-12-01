@@ -1,0 +1,31 @@
+# CukroKalkulator — wersja PWA na iPhone
+
+Ta wersja jest przeznaczona do uruchamiania w Safari na iPhonie i dodania do ekranu początkowego.
+
+## Funkcje
+- skanowanie kodów kreskowych aparatem (wymaga HTTPS i zgody na aparat),
+- odczyt danych produktu z Open Food Facts,
+- ręczne wprowadzanie danych,
+- WW = węglowodany w porcji / 10 g,
+- pięć posiłków i dzienny dziennik,
+- indywidualne pola przelicznika jednostek na 1 WW,
+- lokalne przechowywanie ustawień i wpisów w przeglądarce.
+
+## Jak uruchomić mając tylko iPhone
+Pliki trzeba najpierw umieścić na hostingu obsługującym HTTPS (np. GitHub Pages lub Netlify). Samo otwarcie pliku HTML z aplikacji Pliki nie zapewni dostępu do aparatu ani instalacji PWA.
+
+Najprostsza ścieżka przez GitHub w Safari:
+1. Zaloguj się lub utwórz konto na github.com.
+2. Utwórz nowe publiczne repozytorium o nazwie `cukrokalkulator`.
+3. W repozytorium wybierz Add file → Upload files i wgraj wszystkie pliki z tego folderu (można wcześniej rozpakować ZIP w aplikacji Pliki).
+4. Wejdź w Settings → Pages.
+5. W sekcji Build and deployment wybierz Deploy from a branch, branch `main`, folder `/ (root)`, następnie Save.
+6. Po opublikowaniu GitHub pokaże adres strony. Otwórz go w Safari.
+7. W Safari wybierz Udostępnij → Dodaj do ekranu początkowego → Dodaj.
+8. Uruchom ikonę z ekranu początkowego i zezwól na dostęp do aparatu przy skanowaniu.
+
+## Uwagi
+- Wymagany jest internet do pobrania biblioteki skanera i wyszukania produktów. Dziennik i ustawienia są zapisywane lokalnie na urządzeniu.
+- Open Food Facts jest bazą społecznościową; sprawdzaj dane z etykietą.
+- Aplikacja używa wartości `carbohydrates_100g` z bazy. Sposób deklarowania węglowodanów może się różnić między etykietami i produktami.
+- Wynik insulinowy to tylko mnożenie WW przez wpisany przelicznik. Nie jest zaleceniem dawkowania; aplikacja nie uwzględnia glikemii, insuliny aktywnej, korekt ani innych czynników. Przed wykorzystaniem w decyzjach terapeutycznych wymagana jest weryfikacja kliniczna.
